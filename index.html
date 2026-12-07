@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Protótipo do SIA para a Clínica Vet Modelo, com dados fictícios.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2732%27 fill=%27%232E6A87%27/%3E%3Ccircle cx=%2722%27 cy=%2728%27 r=%275%27 fill=%27white%27/%3E%3Ccircle cx=%2732%27 cy=%2720%27 r=%275%27 fill=%27white%27/%3E%3Ccircle cx=%2742%27 cy=%2728%27 r=%275%27 fill=%27white%27/%3E%3Cellipse cx=%2732%27 cy=%2742%27 rx=%2713%27 ry=%279%27 fill=%27white%27/%3E%3C/svg%3E">
+<title>SIA Vet Modelo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Layout: casca do SIA (menu à esquerda, conteúdo à direita), animal no centro de cada tela, tutor ligado a ele. */
+:root {
+  --bg: #F1F4F3; --bg2: #F5F7F6; --panel: #FFFFFF; --ink: #12343B; --mute: #566C70; --line: #DCE4E2;
+  --accent: #2E6A87; --accent-ink: #FFFFFF; --accent-soft: #E1EDF2; --nav-on: #DDE5E3;
+  --alert: #B63A24; --alert-bg: #FBE4DE; --alert-line: #D2563E;
+  --ok: #2B7352; --ok-bg: #DDF0E6; --warn: #8E5A0F; --warn-bg: #F8EAD0;
+  --dog: #A8631A; --dog-bg: #FBEBD2; --cat: #5F4BA6; --cat-bg: #E9E4F7;
+  --sia-bg: #E3EEEA; --sia-line: #BFD4CB; --sia-ink: #2F6B58;
+  --bar: #12343B; --bar-ink: #E8F1EF; --hatch: #E9EEEC;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; --head: 'Nunito', 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1819; --bg2: #121D1F; --panel: #172325; --ink: #E3ECEA; --mute: #93A7AA; --line: #28383B;
+    --accent: #6DB0CE; --accent-ink: #0C181B; --accent-soft: #1B3038; --nav-on: #223234;
+    --alert: #F0866F; --alert-bg: #3A1F1A; --alert-line: #B8523D;
+    --ok: #6CC79B; --ok-bg: #1B3329; --warn: #EBC27E; --warn-bg: #3A2D18;
+    --dog: #EDB06A; --dog-bg: #3A2B17; --cat: #B3A4EE; --cat-bg: #2A2548;
+    --sia-bg: #1C2E2A; --sia-line: #2E4A41; --sia-ink: #7CC2A8; --bar: #0A1214; --bar-ink: #E3ECEA; --hatch: #1A2628;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1819; --bg2: #121D1F; --panel: #172325; --ink: #E3ECEA; --mute: #93A7AA; --line: #28383B;
+  --accent: #6DB0CE; --accent-ink: #0C181B; --accent-soft: #1B3038; --nav-on: #223234;
+  --alert: #F0866F; --alert-bg: #3A1F1A; --alert-line: #B8523D;
+  --ok: #6CC79B; --ok-bg: #1B3329; --warn: #EBC27E; --warn-bg: #3A2D18;
+  --dog: #EDB06A; --dog-bg: #3A2B17; --cat: #B3A4EE; --cat-bg: #2A2548;
+  --sia-bg: #1C2E2A; --sia-line: #2E4A41; --sia-ink: #7CC2A8; --bar: #0A1214; --bar-ink: #E3ECEA; --hatch: #1A2628;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.45; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, h4 { font-family: var(--head); margin: 0; }
+p { margin: 0; }
+.ic { flex: none; }
+
+.proto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--bar); color: var(--bar-ink); font-size: 13px;
+  padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.proto b { font-weight: 700; }
+.proto .sp { margin-left: auto; }
+.pseg { display: inline-flex; border: 1px solid #ffffff44; border-radius: 10px; overflow: hidden; }
+.pseg button { background: transparent; border: 0; color: inherit; padding: 5px 12px; }
+.pseg button[aria-pressed="true"] { background: #E8F1EF; color: #12343B; font-weight: 700; }
+.pbtn { background: transparent; border: 1px solid #ffffff55; color: inherit; border-radius: 10px; padding: 5px 12px; }
+.pchk { display: inline-flex; align-items: center; gap: 6px; }
+
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100vh - 46px); }
+.nav { background: var(--panel); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px;
+  padding-left: max(12px, env(safe-area-inset-left, 0px)); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; }
+.logo { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+.brand b { font-family: var(--head); font-weight: 800; display: block; line-height: 1.2; }
+.brand span { color: var(--mute); font-size: 13px; }
+.item { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; text-align: left; padding: 11px 12px;
+  border-radius: 12px; font-weight: 600; color: var(--mute); }
+.item[aria-current="page"] { background: var(--nav-on); color: var(--ink); }
+.item .lbl { flex: 1; }
+.badge { background: var(--accent); color: var(--accent-ink); border-radius: 999px; font-size: 12px; padding: 1px 8px; font-weight: 700; }
+.navfoot { margin-top: auto; padding: 12px 8px 0; color: var(--mute); font-size: 12px; }
+
+.content { min-width: 0; padding-block: 22px 40px; padding-left: 24px; padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.hello { color: var(--mute); font-size: 14px; margin-bottom: 4px; }
+.headline { font-size: 32px; line-height: 1.15; font-weight: 800; margin-bottom: 18px; }
+.headline .t { color: var(--accent); }
+.headline .c { color: var(--alert); }
+.page-h { font-size: 28px; font-weight: 800; }
+.sub { color: var(--mute); margin-top: 2px; }
+.sec { font-size: 18px; font-weight: 800; margin: 22px 0 10px; }
+
+.alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.acard { border: 1px solid var(--line); background: var(--panel); border-radius: 18px; padding: 14px 18px 16px; display: grid; gap: 10px; }
+.acard.hot { background: var(--alert-bg); border-color: var(--alert-line); }
+.acard .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.acard small { font-size: 13px; color: var(--mute); font-weight: 600; }
+.acard .big { font-family: var(--head); font-weight: 800; font-size: 19px; line-height: 1.2; }
+.acard .meter { height: 8px; border-radius: 99px; background: var(--line); position: relative; }
+.acard.hot .meter { background: var(--alert-line); }
+.acard .meter i { position: absolute; left: 33%; top: -3px; bottom: -3px; width: 2px; background: var(--mute); opacity: .7; }
+.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid transparent; background: var(--accent); color: var(--accent-ink);
+  border-radius: 999px; padding: 10px 20px; font-weight: 700; white-space: nowrap; }
+.btn.ghost { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.btn.soft { background: var(--accent-soft); color: var(--accent); }
+.btn.sm { padding: 6px 14px; font-size: 13px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.link { border: 0; background: transparent; color: var(--accent); font-weight: 700; padding: 6px 2px; }
+.link.mute { color: var(--mute); font-weight: 500; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.list { display: grid; gap: 8px; }
+.qrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 16px; padding: 10px 14px; cursor: pointer; }
+.qrow:hover { border-color: var(--accent); }
+.qrow .nm { font-weight: 700; }
+.qrow .mt { color: var(--mute); font-size: 13px; }
+.rank { width: 28px; height: 28px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.wait { font-weight: 800; font-variant-numeric: tabular-nums; }
+.wait.hot { color: var(--alert); }
+
+.chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: var(--line); color: var(--mute); white-space: nowrap; }
+.chip.dog { background: var(--dog-bg); color: var(--dog); }
+.chip.cat { background: var(--cat-bg); color: var(--cat); }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.alert { background: var(--alert-bg); color: var(--alert); }
+.chip.acc { background: var(--accent-soft); color: var(--accent); }
+
+.ap { display: grid; grid-template-columns: 52px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.ap:last-child { border-bottom: 0; }
+.ap .tm { font-weight: 800; font-variant-numeric: tabular-nums; }
+.ap.done { opacity: .6; }
+.ap .nm { font-weight: 700; }
+.ap .mt { color: var(--mute); font-size: 13px; }
+.ap .st { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+.av { border-radius: 50%; flex: none; display: block; }
+.tav { border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 800; flex: none; }
+
+.conv { display: grid; grid-template-columns: 270px minmax(0, 1fr) 330px; gap: 14px; height: calc(100vh - 128px); min-height: 560px; }
+.pane { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.pane h3 { font-size: 15px; padding: 12px 14px 6px; color: var(--mute); }
+.clist { overflow: auto; padding: 0 8px 8px; display: grid; gap: 4px; align-content: start; }
+.crow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; text-align: left; border: 1px solid transparent; background: transparent; border-radius: 14px; padding: 8px; width: 100%; }
+.crow[aria-current="true"] { background: var(--accent-soft); }
+.crow b { display: flex; justify-content: space-between; gap: 6px; }
+.crow span.pv { color: var(--mute); font-size: 13px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.chead .who { flex: 1; min-width: 160px; }
+.chead .who b { font-family: var(--head); font-size: 18px; font-weight: 800; }
+.chead .who span { display: block; color: var(--mute); font-size: 13px; }
+.msgs { flex: 1; overflow: auto; background: var(--bg2); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.sysc { align-self: center; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 12px; font-size: 12px; color: var(--mute); text-align: center; }
+.bub { max-width: min(520px, 88%); border-radius: 16px; padding: 9px 13px; background: var(--panel); border: 1px solid var(--line); align-self: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bub.me { align-self: flex-end; background: var(--accent-soft); border-color: transparent; }
+.bub time { display: block; text-align: right; font-size: 11px; color: var(--mute); margin-top: 2px; }
+.sug { margin: 0 12px 10px; background: var(--sia-bg); border: 1px solid var(--sia-line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; }
+.sug h4 { font-size: 13px; color: var(--sia-ink); display: flex; gap: 6px; align-items: center; }
+.sug .txt { font-size: 14px; }
+.sug .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.slotchip { border: 1px solid var(--sia-ink); background: var(--panel); color: var(--sia-ink); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; }
+.comp { display: grid; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+.comp textarea { width: 100%; min-height: 56px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; background: var(--bg2); }
+.comp .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fichapane { overflow: auto; }
+.fichabtn { display: none; }
+
+.fh { display: flex; gap: 12px; align-items: center; padding: 14px 14px 8px; }
+.fh h3 { font-size: 22px; font-weight: 800; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; }
+.fsec { padding: 10px 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.fsec h4 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); font-family: var(--font); font-weight: 700; }
+.tut { display: grid; gap: 8px; background: var(--bg2); border-radius: 14px; padding: 10px 12px; }
+.tut .r { display: flex; gap: 10px; align-items: center; }
+.vrow { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 14px; }
+.vrow small { color: var(--mute); display: block; }
+.obs { width: 100%; min-height: 70px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--bg2); }
+.hist { display: grid; gap: 8px; font-size: 14px; }
+.hist .h { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; }
+.hist small { color: var(--mute); }
+
+.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0 14px; }
+.tools input[type="search"], .tools select, .fld input, .fld select, .fld textarea, .priceinp {
+  border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--panel); min-width: 0; }
+.ctxbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--sia-bg); border: 1px solid var(--sia-line); border-radius: 16px; padding: 10px 14px; margin-bottom: 14px; }
+.agwrap { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.cal { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+.calh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.calh b { font-family: var(--head); font-size: 18px; font-weight: 800; text-transform: capitalize; }
+.cgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cgrid .dw { font-size: 12px; text-align: center; color: var(--mute); font-weight: 700; padding: 2px 0 4px; }
+.cd, .cellF, .cellA, .pcard, .mod { width: 100%; }
+.cd { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 4px 2px; min-height: 52px; display: grid; align-content: space-between; text-align: center; }
+.cd b { font-size: 14px; }
+.cd small { font-size: 11px; font-weight: 700; }
+.cd.g { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+.cd.y { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.cd.r { background: var(--alert-bg); color: var(--alert); border-color: transparent; }
+.cd.x { background: var(--hatch); color: var(--mute); border-color: transparent; }
+.cd.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cd.emp { visibility: hidden; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--mute); margin-top: 10px; }
+.dgwrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+.dg { display: grid; gap: 4px; min-width: 520px; }
+.dg > div { min-width: 0; }
+.dgh { font-size: 12px; font-weight: 700; color: var(--mute); text-align: center; padding-bottom: 4px; line-height: 1.2; }
+.dgh b { display: block; color: var(--ink); font-size: 13px; }
+.dtm { font-size: 12px; font-weight: 700; color: var(--mute); display: grid; align-items: center; font-variant-numeric: tabular-nums; }
+.cellF, .cellA, .cellP, .cellX, .cellC { border-radius: 10px; min-height: 40px; padding: 4px 6px; font-size: 12px; text-align: left; border: 1px solid var(--line); background: var(--panel); }
+.cellF { color: var(--ok); font-weight: 700; text-align: center; border-style: dashed; }
+.cellF:hover { background: var(--ok-bg); }
+.cellA { border: 0; }
+.cellA.dog, .cellC.dog { background: var(--dog-bg); color: var(--dog); }
+.cellA.cat, .cellC.cat { background: var(--cat-bg); color: var(--cat); }
+.cellA b { display: block; font-size: 13px; }
+.cellC { border: 0; opacity: .55; }
+.cellP { background: var(--hatch); border-color: transparent; color: var(--mute); }
+.cellX { background: var(--hatch); border-color: transparent; }
+
+.cat-group { margin-top: 18px; }
+.cat-group h3 { font-size: 17px; margin-bottom: 8px; }
+.srow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 12px; align-items: center; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.srow + .srow { margin-top: 8px; }
+.srow b { display: block; }
+.srow small { color: var(--mute); display: block; font-size: 13px; }
+.priceinp { width: 112px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.pcard { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.pcard:hover { border-color: var(--accent); }
+.pcard b { font-family: var(--head); font-size: 18px; font-weight: 800; display: block; }
+.pcard small { color: var(--mute); display: block; }
+
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 4px; }
+.kpi small { color: var(--mute); font-weight: 600; }
+.kpi .v { font-family: var(--head); font-weight: 800; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-top: 14px; }
+.bars { display: flex; align-items: flex-end; gap: 14px; height: 170px; padding-top: 10px; }
+.bars .b { flex: 1; display: grid; align-content: end; gap: 4px; height: 100%; text-align: center; font-size: 12px; color: var(--mute); }
+.bars .b i { display: block; border-radius: 8px 8px 2px 2px; background: var(--accent); }
+.bars .b span { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hb { display: grid; gap: 10px; }
+.hb .r { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.hb .tr { height: 10px; border-radius: 99px; background: var(--line); }
+.hb .tr i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.t th, table.t td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+table.t th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+table.t td:not(:first-child), table.t th:not(:first-child) { text-align: right; }
+.tablewrap { overflow-x: auto; }
+.meter2 { height: 12px; border-radius: 99px; background: var(--line); margin: 8px 0; }
+.meter2 i { display: block; height: 100%; border-radius: 99px; background: var(--ok); }
+.mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
+.mod { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.mod.sug2 { border-color: var(--accent); }
+.mod h3 { font-size: 18px; font-weight: 800; }
+.mod p { color: var(--mute); }
+.say { border: 1px solid var(--line); border-left-width: 1px; background: var(--panel); border-radius: 18px; padding: 14px 16px; }
+ul.chk { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 8px; }
+ul.chk li { display: flex; gap: 10px; align-items: flex-start; }
+ul.chk .ic { color: var(--accent); margin-top: 2px; }
+
+.ov { position: fixed; inset: 0; background: rgba(10, 24, 28, .55); display: grid; place-items: start center; padding: 24px 16px; z-index: 50; overflow: auto; }
+.md { background: var(--panel); border-radius: 20px; width: min(720px, 100%); padding: 0 0 18px; position: relative; }
+.mdh { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 6px; }
+.mdh h3 { font-size: 22px; font-weight: 800; }
+.mdb { padding: 4px 18px; display: grid; gap: 14px; }
+.x { border: 0; background: var(--bg); border-radius: 50%; width: 36px; height: 36px; display: grid; place-items: center; }
+.fld { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--mute); }
+.fld select, .fld input, .fld textarea { color: var(--ink); font-weight: 500; width: 100%; }
+.g2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.vets { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.vcard { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 10px 12px; display: grid; gap: 2px; }
+.vcard[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.vcard small { color: var(--mute); }
+.times { display: flex; flex-wrap: wrap; gap: 6px; }
+.tbtn { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 6px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.info { background: var(--sia-bg); border: 1px solid var(--sia-line); border-radius: 14px; padding: 10px 14px; display: grid; gap: 4px; font-size: 14px; }
+.info h4 { font-size: 13px; color: var(--sia-ink); }
+.mdf { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding: 14px 18px 0; }
+.note { color: var(--mute); font-size: 13px; }
+.empty { color: var(--mute); padding: 18px; text-align: center; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--bar); color: var(--bar-ink);
+  padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 80; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; text-align: center; }
+#toast.on { opacity: 1; }
+.hl [data-new] { outline: 2px dashed #E08A1E; outline-offset: 3px; }
+
+@media (max-width: 1180px) {
+  .conv { grid-template-columns: 250px minmax(0, 1fr); }
+  .fichapane { display: none; }
+  .fichabtn { display: inline-flex; }
+}
+@media (max-width: 900px) {
+  .agwrap, .cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  .brand, .navfoot { display: none; }
+  .item { width: auto; white-space: nowrap; }
+  .content { padding-left: max(16px, env(safe-area-inset-left, 0px)); }
+  .conv { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .conv .listpane { max-height: 260px; }
+  .conv .chatpane { height: 74vh; }
+  .headline { font-size: 26px; }
+  .srow { grid-template-columns: minmax(0, 1fr) auto; }
+  .qrow { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .qrow .btn { grid-column: 2 / 4; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+</style>
+
+</head>
+<body>
+<div id="proto"></div>
+<div class="shell" id="shell"><nav class="nav" id="nav" aria-label="Menu"></nav><main class="content" id="app"></main></div>
+<div id="ovroot"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  /* ---------- utilidades ---------- */
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var norm = function (s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+  var WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  var WDL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  var MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var iso = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var parseISO = function (s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  var addDays = function (d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  var fmtDM = function (d) { return pad(d.getDate()) + '/' + pad(d.getMonth() + 1); };
+  var fmtDMY = function (d) { return fmtDM(d) + '/' + d.getFullYear(); };
+  var fmtLong = function (d) { return WD[d.getDay()] + ' ' + fmtDM(d); };
+  var money = function (n) { return 'R$ ' + Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 0 }); };
+  var hhmm = function (m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+  var dur = function (m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + pad(m % 60); };
+  var first = function (n) { return n.split(' ')[0]; };
+  var today0 = (function () { var d = new Date(); d.setHours(0, 0, 0, 0); if (d.getDay() === 0) d.setDate(d.getDate() + 1); return d; })();
+  var TODAY = iso(today0);
+  var START = 9 * 60 + 40, loadTs = Date.now();
+  var nowMin = function () { return START + Math.floor((Date.now() - loadTs) / 60000); };
+  function rng(seed) { var a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  /* ---------- ícones ---------- */
+  var IC = {
+    hoje: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    tag: '<path d="M3.5 12.5V5A1.5 1.5 0 0 1 5 3.5h7.5l8 8a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8.5" cy="8.5" r="1.3"/>',
+    paw: '<circle cx="7" cy="10" r="1.7"/><circle cx="11" cy="6.5" r="1.7"/><circle cx="16" cy="7" r="1.7"/><circle cx="19" cy="11.5" r="1.7"/><path d="M12.5 12c-3 0-6 3-6 5.5 0 1.8 1.6 2.5 3.3 2 1.2-.4 1.8-.7 2.7-.7s1.5.3 2.7.7c1.7.5 3.3-.2 3.3-2 0-2.5-3-5.5-6-5.5z"/>',
+    user: '<circle cx="12" cy="8.5" r="4"/><path d="M4 20.5c1-4 4-6 8-6s7 2 8 6"/>',
+    chart: '<path d="M4 20V11M10 20V4M16 20v-7M2.5 20.5h19"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    left: '<path d="M15 6l-6 6 6 6"/>',
+    right: '<path d="M9 6l6 6-6 6"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+    send: '<path d="M3 11l18-8-8 18-2.5-7.5z"/>',
+    id: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.6 1.7-2.3 2.5-2.3s1.9.7 2.5 2.3M14 10h4M14 13.5h3"/>'
+  };
+  var ic = function (n, s) { s = s || 20; return '<svg class="ic" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>'; };
+
+  /* ---------- dados ---------- */
+  var VETS = [
+    { id: 'marina', name: 'Dra. Marina Duarte', short: 'Dra. Marina', spec: 'Clínica geral', from: 480, to: 1050 },
+    { id: 'rafael', name: 'Dr. Rafael Costa', short: 'Dr. Rafael', spec: 'Cirurgia e ortopedia', from: 480, to: 1050 },
+    { id: 'camila', name: 'Dra. Camila Souza', short: 'Dra. Camila', spec: 'Felinos e dermatologia', from: 540, to: 1050 },
+    { id: 'bruno', name: 'Dr. Bruno Alves', short: 'Dr. Bruno', spec: 'Exames e imagem', from: 480, to: 930 },
+    { id: 'tosa', name: 'Equipe de banho e tosa', short: 'Banho e tosa', spec: 'Banho e tosa', from: 480, to: 1050 }
+  ];
+  var vetBy = function (id) { return VETS.filter(function (v) { return v.id === id; })[0]; };
+  function mkSvcs() {
+    return [
+      { id: 'consulta', cat: 'Consultas', name: 'Consulta geral', price: 160, dur: 30, vets: ['marina', 'rafael', 'camila'], info: 'Traga a carteirinha de vacinação e exames anteriores, se houver.' },
+      { id: 'consgato', cat: 'Consultas', name: 'Consulta felina', price: 180, dur: 30, vets: ['camila', 'marina'], sp: 'gato', info: 'Venha com o gato na caixa de transporte. Traga a carteirinha de vacinação.' },
+      { id: 'retorno', cat: 'Consultas', name: 'Retorno', price: 90, dur: 30, vets: ['marina', 'rafael', 'camila', 'bruno'], info: 'Retorno em até 15 dias da consulta anterior. Traga a receita.' },
+      { id: 'sangue', cat: 'Exames', name: 'Exame de sangue completo', price: 140, dur: 30, vets: ['bruno', 'marina'], info: 'Jejum de 8 horas (água liberada). Resultado em até 24 horas.' },
+      { id: 'ultra', cat: 'Exames', name: 'Ultrassom abdominal', price: 220, dur: 30, vets: ['bruno'], info: 'Jejum de 6 horas. Não deixe o animal urinar nas 2 horas antes.' },
+      { id: 'raiox', cat: 'Exames', name: 'Raio-X', price: 190, dur: 30, vets: ['bruno'], info: 'Sem preparo. Animais muito agitados podem precisar de sedação leve.' },
+      { id: 'v10', cat: 'Vacinas', name: 'Vacina V10 (cães)', price: 110, dur: 15, vets: ['marina', 'camila'], sp: 'cão', info: 'Traga a carteirinha. O animal deve estar bem, sem febre ou vômito.' },
+      { id: 'v4', cat: 'Vacinas', name: 'Vacina V4 (gatos)', price: 120, dur: 15, vets: ['camila', 'marina'], sp: 'gato', info: 'Traga a carteirinha. Gatos vão na caixa de transporte.' },
+      { id: 'raiva', cat: 'Vacinas', name: 'Antirrábica', price: 70, dur: 15, vets: ['marina', 'camila'], info: 'Traga a carteirinha. O animal precisa estar saudável.' },
+      { id: 'castra', cat: 'Cirurgias', name: 'Castração', price: 650, dur: 60, vets: ['rafael'], info: 'Jejum de 12 horas de comida e 4 de água. Exames pré-operatórios antes da cirurgia.' },
+      { id: 'tartaro', cat: 'Cirurgias', name: 'Limpeza de tártaro', price: 480, dur: 60, vets: ['rafael'], info: 'Jejum de 8 horas. O animal usa anestesia e volta no mesmo dia.' },
+      { id: 'banho', cat: 'Banho e tosa', name: 'Banho', price: 70, dur: 60, vets: ['tosa'], info: 'Traga a carteirinha de vacinação em dia. Tempo médio de 1 hora.' },
+      { id: 'tosa', cat: 'Banho e tosa', name: 'Tosa higiênica', price: 60, dur: 30, vets: ['tosa'], info: 'Tosa higiênica em cerca de 30 minutos.' }
+    ];
+  }
+  function mkPets() {
+    var P = function (id, name, sp, breed, age, kg, sex, fur, ear, tn, ph, vac, obs, hist) {
+      return { id: id, name: name, sp: sp, breed: breed, age: age, kg: kg, sex: sex, fur: fur, ear: ear, tutor: { name: tn, phone: ph },
+        vac: vac.map(function (v) { return { n: v[0], due: v[1] }; }), obs: obs,
+        hist: hist.map(function (h) { return { d: h[0], ch: h[1], t: h[2], r: h[3] }; }) };
+    };
+    return [
+      P('thor', 'Thor', 'cão', 'Golden Retriever', '4 anos', '28 kg', 'macho', '#D9A441', '#B07A22', 'Otávio Ramos', '(19) 99000-0101', [['V10', 200], ['Antirrábica', -45]], 'Alergia a frango. Fica nervoso com o secador.', [[-12, 'WhatsApp', 'Dúvida sobre ração', 'Orientação enviada'], [-80, 'Balcão', 'Vacina antirrábica', 'Atendido pelo Dr. Rafael']]),
+      P('mel', 'Mel', 'gato', 'SRD', '2 anos', '3,8 kg', 'fêmea', '#B8B2A7', '#8E887D', 'Natália Prado', '(19) 99000-0202', [['V4', 150], ['Antirrábica', 90]], 'Estressa no transporte: vir com caixa e manta.', [[-30, 'WhatsApp', 'Retorno de consulta', 'Atendida pela Dra. Camila']]),
+      P('pipoca', 'Pipoca', 'cão', 'Shih-tzu', '7 anos', '6,2 kg', 'fêmea', '#F1E4CF', '#C9B28D', 'Carlos Menezes', '(19) 99000-0303', [['V10', 12], ['Antirrábica', 210]], 'Cardiopata leve: evitar estresse e jejum longo.', [[-20, 'Telefone', 'Tosse à noite', 'Consulta com a Dra. Marina'], [-95, 'Balcão', 'Check-up', 'Atendida']]),
+      P('luna', 'Luna', 'gato', 'Siamês', '1 ano', '3,1 kg', 'fêmea', '#E9DCC8', '#5A4636', 'Beatriz Lima', '(19) 99000-0404', [['V4', -20], ['Antirrábica', -20]], 'Pós-castração: retorno para retirar os pontos.', [[-9, 'Balcão', 'Castração', 'Cirurgia com o Dr. Rafael']]),
+      P('bolinha', 'Bolinha', 'cão', 'Pinscher', '9 anos', '4,5 kg', 'macho', '#6B4A35', '#3E2A1D', 'Rogério Alves', '(19) 99000-0505', [['V10', 60], ['Antirrábica', 60]], 'Idoso. Tártaro avançado.', [[-40, 'WhatsApp', 'Mau hálito', 'Orçamento de limpeza']]),
+      P('mingau', 'Mingau', 'gato', 'Persa', '5 anos', '4,6 kg', 'macho', '#F2EFEA', '#CFC8BE', 'Fernanda Costa', '(19) 99000-0606', [['V4', 33], ['Antirrábica', 33]], 'Pelagem longa: nós atrás das orelhas.', [[-60, 'Balcão', 'Banho e tosa', 'Atendido']]),
+      P('zeca', 'Zeca', 'cão', 'Vira-lata caramelo', '3 anos', '14 kg', 'macho', '#C98A4B', '#9D6630', 'Paulo Henrique', '(19) 99000-0707', [['V10', 120], ['Antirrábica', 120]], 'Castrado hoje: repouso e colar elisabetano.', [[-25, 'WhatsApp', 'Orçamento de castração', 'Agendado']]),
+      P('nina', 'Nina', 'cão', 'Border Collie', '2 anos', '17 kg', 'fêmea', '#35353A', '#1C1C1F', 'Juliana Rocha', '(19) 99000-0808', [['V10', -5], ['Antirrábica', 140]], 'Muito agitada: conter com calma e carinho.', [[-50, 'Balcão', 'Banho', 'Atendida']]),
+      P('simba', 'Simba', 'gato', 'SRD laranja', '6 anos', '5,2 kg', 'macho', '#E39A4C', '#B66F2A', 'Marcos Teixeira', '(19) 99000-0909', [['V4', 250], ['Antirrábica', 250]], 'Doença renal crônica: dieta renal.', [[-15, 'Telefone', 'Pouca vontade de comer', 'Exame de sangue']]),
+      P('maya', 'Maya', 'cão', 'Labrador chocolate', '6 anos', '31 kg', 'fêmea', '#6E4B3A', '#4A3126', 'Aline Souza', '(19) 99000-1010', [['V10', 75], ['Antirrábica', 75]], 'Sobrepeso: acompanhar o peso a cada visita.', [[-33, 'WhatsApp', 'Coceira nas patas', 'Consulta com a Dra. Camila']]),
+      P('fred', 'Fred', 'cão', 'Schnauzer', '5 anos', '8 kg', 'macho', '#9AA0A6', '#6E7479', 'Marta Gomes', '(19) 99000-1111', [['V10', 180], ['Antirrábica', 180]], '', [[-70, 'Balcão', 'Banho e tosa', 'Atendido']]),
+      P('lola', 'Lola', 'cão', 'Poodle', '8 anos', '5 kg', 'fêmea', '#F4F0E8', '#D8CFC0', 'Sônia Pires', '(19) 99000-1212', [['V10', 15], ['Antirrábica', 15]], 'Tosa na tesoura, nunca na máquina.', [[-28, 'Balcão', 'Tosa', 'Atendida']])
+    ];
+  }
+  var SLOT_MIN = []; for (var sm = 480; sm <= 1050; sm += 30) { if (sm !== 720 && sm !== 750) SLOT_MIN.push(sm); }
+  var SLOT_SET = {}; SLOT_MIN.forEach(function (m) { SLOT_SET[m] = 1; });
+
+  /* ---------- estado ---------- */
+  var S, SV, PETS, APPTS, IDX, CONVS, SEQ;
+  var petBy = function (id) { return PETS.filter(function (p) { return p.id === id; })[0]; };
+  var svcBy = function (id) { return SV.filter(function (s) { return s.id === id; })[0]; };
+  var convBy = function (id) { return CONVS.filter(function (c) { return c.id === id; })[0]; };
+  var slotsOf = function (svc) { return Math.ceil(svc.dur / 30); };
+  function works(vet, dateStr, m) {
+    var d = parseISO(dateStr), dow = d.getDay();
+    if (dow === 0) return false;
+    if (m < vet.from || m > vet.to) return false;
+    if (dow === 6 && m >= 720) return false;
+    return !!SLOT_SET[m];
+  }
+  function reindex() {
+    IDX = {};
+    APPTS.forEach(function (a) {
+      var n = slotsOf(svcBy(a.svc));
+      for (var k = 0; k < n; k++) IDX[a.date + '|' + a.vet + '|' + (a.min + 30 * k)] = { a: a, head: k === 0 };
+    });
+  }
+  function isPast(dateStr, m) { return dateStr < TODAY || (dateStr === TODAY && m <= nowMin()); }
+  function canBook(vetId, dateStr, m, need) {
+    var vet = vetBy(vetId);
+    for (var k = 0; k < need; k++) {
+      var mm = m + 30 * k;
+      if (!works(vet, dateStr, mm) || IDX[dateStr + '|' + vetId + '|' + mm]) return false;
+    }
+    return !isPast(dateStr, m);
+  }
+  function freeTimes(vetId, dateStr, need) { return SLOT_MIN.filter(function (m) { return canBook(vetId, dateStr, m, need); }); }
+  function apptsOn(dateStr) { return APPTS.filter(function (a) { return a.date === dateStr; }).sort(function (a, b) { return a.min - b.min; }); }
+  function nextSlots(svcId, max) {
+    var svc = svcBy(svcId), need = slotsOf(svc), out = [];
+    svc.vets.forEach(function (vid) {
+      for (var i = 0; i < 21; i++) {
+        var ds = iso(addDays(today0, i)), ft = freeTimes(vid, ds, need);
+        if (ft.length) { out.push({ vet: vid, date: ds, min: ft[0] }); break; }
+      }
+    });
+    out.sort(function (a, b) { return a.date === b.date ? a.min - b.min : (a.date < b.date ? -1 : 1); });
+    return out.slice(0, max || 3);
+  }
+  function dayLabel(ds) { return ds === TODAY ? 'hoje' : fmtLong(parseISO(ds)); }
+
+  function init() {
+    loadTs = Date.now();
+    SEQ = 100; SV = mkSvcs(); PETS = mkPets(); APPTS = []; CONVS = [];
+    var A = function (min, vet, pet, svc, st) { APPTS.push({ id: ++SEQ, date: TODAY, min: min, vet: vet, pet: pet, svc: svc, status: st, via: 'recepcao' }); };
+    A(480, 'rafael', 'zeca', 'castra', 'concluido'); A(480, 'marina', 'bolinha', 'consulta', 'concluido'); A(540, 'camila', 'mingau', 'consgato', 'concluido');
+    A(540, 'bruno', 'maya', 'ultra', 'concluido'); A(540, 'tosa', 'nina', 'banho', 'concluido'); A(570, 'marina', 'simba', 'consgato', 'atendimento');
+    A(600, 'marina', 'nina', 'v10', 'agendado'); A(630, 'bruno', 'pipoca', 'sangue', 'agendado'); A(660, 'camila', 'luna', 'retorno', 'agendado');
+    A(600, 'tosa', 'fred', 'banho', 'agendado'); A(840, 'marina', 'mel', 'consgato', 'agendado'); A(870, 'tosa', 'lola', 'tosa', 'agendado'); A(900, 'rafael', 'bolinha', 'tartaro', 'agendado');
+    for (var off = -21; off <= 40; off++) {
+      var d = addDays(today0, off), ds = iso(d);
+      if (d.getDay() === 0 || ds === TODAY) continue;
+      var r = rng(d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate());
+      var p = off < 0 ? 0.5 : Math.max(0.12, 0.42 - off * 0.008);
+      VETS.forEach(function (vet) {
+        SLOT_MIN.forEach(function (m) {
+          if (!works(vet, ds, m) || r() > p) return;
+          var opts = SV.filter(function (s) { return s.vets.indexOf(vet.id) >= 0; }), s = opts[Math.floor(r() * opts.length)], n = slotsOf(s), ok = true;
+          for (var k = 0; k < n; k++) { var mm = m + 30 * k; if (!works(vet, ds, mm) || APPTS.some(function (a) { return a.date === ds && a.vet === vet.id && a.min <= mm && mm < a.min + 30 * slotsOf(svcBy(a.svc)); })) ok = false; }
+          if (!ok) return;
+          var pets = PETS.filter(function (pp) { return !s.sp || s.sp === pp.sp; }), pet = pets[Math.floor(r() * pets.length)];
+          APPTS.push({ id: ++SEQ, date: ds, min: m, vet: vet.id, pet: pet.id, svc: s.id, status: off < 0 ? (r() < 0.12 ? 'faltou' : 'concluido') : 'agendado', via: 'recepcao' });
+        });
+      });
+    }
+    reindex();
+    var C = function (id, pet, st, waitAgo, text, extra) {
+      var t0 = START - waitAgo;
+      var c = { id: id, pet: pet, status: st, ch: 'WhatsApp', t0: t0, waitSince: waitAgo == null ? null : t0, msgs: [], assumed: st === 'minha' ? t0 + 3 : null };
+      c.msgs.push({ id: ++SEQ, from: 'tutor', text: text, t: t0 });
+      (extra || []).forEach(function (m) { c.msgs.push({ id: ++SEQ, from: m[0], text: m[1], t: t0 + m[2] }); });
+      return c;
+    };
+    CONVS.push(C('c1', 'thor', 'fila', 48, 'Bom dia! Queria marcar uma consulta pro Thor, ele está se coçando muito.'));
+    CONVS.push(C('c2', 'luna', 'fila', 22, 'A Luna está com o ponto da castração vermelho. Posso levar hoje?'));
+    CONVS.push(C('c3', 'mel', 'minha', 70, 'Queria saber o valor do exame de sangue completo.'));
+    CONVS.push(C('c4', 'pipoca', 'minha', 25, 'Quando é a próxima vacina da Pipoca?'));
+    var c5 = C('c5', 'mingau', 'minha', 120, 'Oi! Preciso de um horário pro banho do Mingau.', [['clinica', 'Oi, Fernanda! Banho do Mingau marcado para hoje às 10:00. Tempo médio de 1 hora.', 4], ['tutor', 'Obrigada!', 6]]);
+    c5.waitSince = null; c5.msgs.push({ id: ++SEQ, from: 'clinica', text: 'Por nada! Até daqui a pouco.', t: START - 105 });
+    CONVS.push(c5);
+    S = { role: 'rec', view: 'hoje', convId: null, ctx: null, modal: null, bk: null, drafts: {}, sugOff: {}, hl: false,
+      cal: { y: today0.getFullYear(), m: today0.getMonth() }, sel: TODAY, vetF: 'all', catQ: '', catC: 'todos', petQ: '', mod: null, mon: 0, vq: '' };
+  }
+
+  /* ---------- peças visuais ---------- */
+  function petAv(p, s) {
+    s = s || 44;
+    var bg = p.sp === 'gato' ? '#E3DCF5' : '#F8E2BE';
+    var face = p.sp === 'gato'
+      ? '<polygon points="14,28 17,8 30,20" fill="' + p.ear + '"/><polygon points="50,28 47,8 34,20" fill="' + p.ear + '"/><polygon points="17,24 19,13 26,20" fill="#F2B8B8"/><polygon points="47,24 45,13 38,20" fill="#F2B8B8"/><ellipse cx="32" cy="36" rx="19" ry="17" fill="' + p.fur + '"/><ellipse cx="25" cy="33" rx="2.6" ry="3.4" fill="#2C2A2A"/><ellipse cx="39" cy="33" rx="2.6" ry="3.4" fill="#2C2A2A"/><polygon points="29.5,39 34.5,39 32,42" fill="#E48A98"/><path d="M32 42v3M28 46q4 2.5 8 0" stroke="#2C2A2A" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M12 38l9 1.5M12 44l9-1.5M52 38l-9 1.5M52 44l-9-1.5" stroke="#00000055" stroke-width="1.2" stroke-linecap="round"/>'
+      : '<ellipse cx="14" cy="30" rx="8" ry="16" fill="' + p.ear + '" transform="rotate(14 14 30)"/><ellipse cx="50" cy="30" rx="8" ry="16" fill="' + p.ear + '" transform="rotate(-14 50 30)"/><ellipse cx="32" cy="34" rx="18" ry="19" fill="' + p.fur + '"/><ellipse cx="32" cy="43" rx="10" ry="8" fill="#F7ECDD"/><ellipse cx="32" cy="38.5" rx="4" ry="3" fill="#2C2A2A"/><circle cx="25" cy="30" r="2.3" fill="#2C2A2A"/><circle cx="39" cy="30" r="2.3" fill="#2C2A2A"/><path d="M32 41.5v3.5M27.5 46q4.5 3.2 9 0" stroke="#2C2A2A" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+    return '<svg class="av" width="' + s + '" height="' + s + '" viewBox="0 0 64 64" role="img" aria-label="' + esc(p.name) + ', ' + p.sp + '"><circle cx="32" cy="32" r="32" fill="' + bg + '"/>' + face + '</svg>';
+  }
+  var initials = function (n) { return n.split(' ').map(function (x) { return x[0]; }).slice(0, 2).join(''); };
+  var tutAv = function (n, s) { s = s || 36; return '<div class="tav" style="width:' + s + 'px;height:' + s + 'px;font-size:' + Math.round(s / 2.7) + 'px" aria-hidden="true">' + esc(initials(n)) + '</div>'; };
+  var spChip = function (p) { return '<span class="chip ' + (p.sp === 'gato' ? 'cat' : 'dog') + '">' + (p.sp === 'gato' ? 'Gato' : 'Cachorro') + '</span>'; };
+  function vacStatus(v) {
+    var d = addDays(today0, v.due);
+    if (v.due < 0) return { cls: 'alert', txt: 'Atrasada há ' + (-v.due) + ' dias', date: d };
+    if (v.due <= 30) return { cls: 'warn', txt: 'Vence em ' + v.due + ' dias', date: d };
+    return { cls: 'ok', txt: 'Em dia', date: d };
+  }
+  var greet = function () { var h = nowMin() / 60; return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+  var waitMin = function (c) { return c.waitSince == null ? null : Math.max(0, nowMin() - c.waitSince); };
+  var byWait = function (a, b) { return waitMin(b) - waitMin(a); };
+
+  var statusLabel = { agendado: 'Agendado', chegou: 'Na recepção', atendimento: 'Em atendimento', concluido: 'Concluído', faltou: 'Faltou' };
+
+  /* ---------- Recepção: Hoje ---------- */
+  function viewHoje() {
+    var fila = CONVS.filter(function (c) { return c.status === 'fila'; }).sort(byWait);
+    var mine = CONVS.filter(function (c) { return c.status === 'minha' && c.waitSince != null; }).sort(byWait);
+    var f0 = fila[0], p0 = f0 && petBy(f0.pet);
+    var head = f0
+      ? fila.length + (fila.length > 1 ? ' clientes esperando. ' : ' cliente esperando. ') + '<span class="t">' + esc(first(p0.tutor.name)) + '</span> <span class="c">espera há ' + dur(waitMin(f0)) + '.</span>'
+      : 'Ninguém na fila. <span class="t">Tudo em dia.</span>';
+    var h = '<div class="hello">' + greet() + ', Júlia · recepção</div><h1 class="headline">' + head + '</h1>';
+    h += '<div class="alerts" data-new>';
+    h += '<div class="acard' + (f0 && waitMin(f0) >= 10 ? ' hot' : '') + '"><div class="top"><div><small>Fila da clínica</small><div class="big">' + (f0 ? esc(p0.tutor.name) : 'Ninguém esperando') + '</div><small>' + (f0 ? 'tutor de ' + esc(p0.name) + ' · espera há ' + dur(waitMin(f0)) : 'Nenhum atendimento pendente') + '</small></div>' +
+      (f0 ? '<button class="btn" data-a="atender" data-id="' + f0.id + '">Atender ' + ic('arrow', 18) + '</button>' : '') + '</div><div class="meter"><i></i></div></div>';
+    var m0 = mine[0];
+    h += '<div class="acard"><div class="top"><div><small>Esperando a sua resposta</small><div class="big">' + mine.length + (mine.length === 1 ? ' conversa' : ' conversas') + '</div><small>' + (m0 ? 'a mais antiga há ' + dur(waitMin(m0)) : 'Tudo respondido') + '</small></div>' +
+      (m0 ? '<button class="btn ghost" data-a="openconv" data-id="' + m0.id + '">Responder ' + ic('arrow', 18) + '</button>' : '') + '</div><div class="meter"><i></i></div></div></div>';
+    h += '<div class="cols"><div><h2 class="sec">Na fila, por ordem de espera</h2><div class="list">';
+    var row = function (c, i, atend) {
+      var p = petBy(c.pet), w = waitMin(c);
+      return '<div class="qrow" role="button" tabindex="0" data-a="openconv" data-id="' + c.id + '"><div class="rank">' + (i + 1) + '</div><div>' + '<div class="nm">' + esc(p.tutor.name) + '</div><div class="mt">tutor de ' + esc(p.name) + ' · ' + esc(c.ch) + '</div></div><div class="wait' + (w >= 20 ? ' hot' : '') + '">' + dur(w) + '</div>' +
+        (atend ? '<button class="btn sm" data-a="atender" data-id="' + c.id + '">Atender</button>' : '<span class="chip acc">Minha</span>') + '</div>';
+    };
+    h += fila.length ? fila.map(function (c, i) { return row(c, i, true); }).join('') : '<div class="card empty">Fila vazia.</div>';
+    h += '</div><h2 class="sec">Esperando a sua resposta</h2><div class="list">';
+    h += mine.length ? mine.map(function (c, i) { return row(c, i, false); }).join('') : '<div class="card empty">Nenhuma conversa pendente.</div>';
+    h += '</div></div>';
+    var ap = apptsOn(TODAY);
+    h += '<div data-new><h2 class="sec">Agenda de hoje · ' + fmtLong(today0) + '</h2><div class="card">';
+    h += ap.length ? ap.map(apRow).join('') : '<div class="empty">Nenhum horário marcado.</div>';
+    h += '<div style="padding-top:10px"><button class="link" data-a="nav" data-v="agenda">Ver agenda do mês ' + ic('arrow', 16) + '</button></div></div></div></div>';
+    return h;
+  }
+  function apRow(a) {
+    var p = petBy(a.pet), s = svcBy(a.svc), v = vetBy(a.vet), late = a.status === 'agendado' && a.min < nowMin();
+    var st = '';
+    if (a.status === 'agendado') {
+      if (late) st += '<span class="chip warn">Atrasado</span>';
+      st += '<button class="btn sm soft" data-a="status" data-id="' + a.id + '" data-v="chegou">Chegou</button>';
+      if (late) st += '<button class="btn sm ghost" data-a="status" data-id="' + a.id + '" data-v="faltou">Faltou</button>';
+    } else if (a.status === 'chegou') st = '<span class="chip acc">Na recepção</span><button class="btn sm ghost" data-a="status" data-id="' + a.id + '" data-v="atendimento">Enviar ao vet</button>';
+    else if (a.status === 'atendimento') st = '<span class="chip ok">Em atendimento</span>';
+    else if (a.status === 'concluido') st = '<span class="chip">Concluído</span>';
+    else st = '<span class="chip alert">Faltou</span>';
+    return '<div class="ap' + (a.status === 'concluido' || a.status === 'faltou' ? ' done' : '') + '" role="button" tabindex="0" data-a="appt" data-id="' + a.id + '"><div class="tm">' + hhmm(a.min) + '</div>' + petAv(p, 38) +
+      '<div><div class="nm">' + esc(p.name) + ' ' + spChip(p) + '</div><div class="mt">' + esc(s.name) + ' · ' + esc(v.short) + ' · tutor ' + esc(first(p.tutor.name)) + '</div></div><div class="st">' + st + '</div></div>';
+  }
+
+  /* ---------- Conversas ---------- */
+  function intent(t) {
+    t = norm(t);
+    if (/(valor|preco|quanto|custa|cobram)/.test(t)) return 'preco';
+    if (/vacina/.test(t) && /(quando|vence|proxima|venc)/.test(t)) return 'vacina';
+    if (/(marcar|agendar|agendamento|consulta|horario|vaga|retorno)/.test(t)) return 'agenda';
+    return null;
+  }
+  function guessSvc(t, p) {
+    t = norm(t);
+    if (/sangue|hemograma/.test(t)) return 'sangue';
+    if (/ultrass/.test(t)) return 'ultra';
+    if (/raio/.test(t)) return 'raiox';
+    if (/antirr/.test(t)) return 'raiva';
+    if (/vacina/.test(t)) return p.sp === 'gato' ? 'v4' : 'v10';
+    if (/castra/.test(t)) return 'castra';
+    if (/tosa/.test(t)) return 'tosa';
+    if (/banho/.test(t)) return 'banho';
+    if (/retorno/.test(t)) return 'retorno';
+    return p.sp === 'gato' ? 'consgato' : 'consulta';
+  }
+  function slotText(sl) { return vetBy(sl.vet).short + ' · ' + dayLabel(sl.date) + ' ' + hhmm(sl.min); }
+  function sugOf(c) {
+    var last = c.msgs[c.msgs.length - 1];
+    if (!last || last.from !== 'tutor' || S.sugOff[last.id]) return null;
+    var k = intent(last.text); if (!k) return null;
+    var p = petBy(c.pet), sid = guessSvc(last.text, p), svc = svcBy(sid), tn = first(p.tutor.name), slots = nextSlots(sid, 3), o = { kind: k, svc: sid, slots: slots, msgId: last.id };
+    if (k === 'preco') {
+      o.head = tn + ' perguntou o valor para ' + p.name + '. Valor no catálogo:';
+      o.text = 'Oi, ' + tn + '! ' + svc.name + ' para ' + p.name + ': ' + money(svc.price) + ' (' + dur(svc.dur) + '). ' + svc.info + ' Posso ver um horário? Temos ' + slots.map(slotText).join('; ') + '.';
+    } else if (k === 'vacina') {
+      var v = p.vac.slice().sort(function (a, b) { return a.due - b.due; })[0], vs = vacStatus(v);
+      var vid = v.n === 'Antirrábica' ? 'raiva' : (p.sp === 'gato' ? 'v4' : 'v10'); o.svc = vid; o.slots = nextSlots(vid, 3);
+      o.head = 'Ficha de ' + p.name + ': ' + v.n + ' · ' + vs.txt.toLowerCase() + ' (' + fmtDM(vs.date) + ').';
+      o.text = 'Oi, ' + tn + '! A ' + v.n + ' de ' + p.name + ' ' + (v.due < 0 ? 'está atrasada desde ' : 'vence em ') + fmtDMY(vs.date) + '. Valor: ' + money(svcBy(vid).price) + '. Temos horário: ' + o.slots.map(slotText).join('; ') + '. Quer que eu reserve?';
+    } else {
+      o.head = tn + ' quer marcar ' + svc.name.toLowerCase() + ' para ' + p.name + '. Veterinários com horário:';
+      o.text = 'Oi, ' + tn + '! Para ' + p.name + ' (' + svc.name.toLowerCase() + ', ' + money(svc.price) + ') temos: ' + slots.map(slotText).join('; ') + '. Qual prefere? ' + svc.info;
+    }
+    return o;
+  }
+  function viewConversas() {
+    var cs = CONVS.slice();
+    var c = convBy(S.convId) || cs.filter(function (x) { return x.status === 'fila'; })[0] || cs[0];
+    S.convId = c.id;
+    var p = petBy(c.pet);
+    var grp = function (title, arr) {
+      if (!arr.length) return '';
+      return '<h3>' + title + '</h3>' + arr.map(function (x) {
+        var q = petBy(x.pet), lm = x.msgs[x.msgs.length - 1], w = waitMin(x);
+        return '<button class="crow" data-a="openconv" data-id="' + x.id + '" aria-current="' + (x.id === c.id) + '">' + petAv(q, 40) + '<div style="min-width:0"><b><span>' + esc(q.name) + '</span>' + (w != null ? '<span class="chip ' + (w >= 20 ? 'alert' : '') + '">' + dur(w) + '</span>' : '') + '</b><span class="pv">tutor ' + esc(first(q.tutor.name)) + ' · ' + esc(lm.text) + '</span></div></button>';
+      }).join('');
+    };
+    var left = '<aside class="pane listpane"><div class="clist">' +
+      grp('Na fila', cs.filter(function (x) { return x.status === 'fila'; }).sort(byWait)) +
+      grp('Minhas conversas', cs.filter(function (x) { return x.status === 'minha'; }).sort(function (a, b) { return (waitMin(b) == null ? -1 : waitMin(b)) - (waitMin(a) == null ? -1 : waitMin(a)); })) + '</div></aside>';
+    var m = '<div class="sysc">Início do chamado · Recepção (' + (c.status === 'fila' ? 'Fila' : 'Júlia') + ') · ' + c.ch + ' · ' + fmtDM(today0) + ', ' + hhmm(c.t0) + '</div>';
+    if (c.assumed != null) m += '<div class="sysc">Chamado assumido por Júlia · ' + fmtDM(today0) + ', ' + hhmm(c.assumed) + '</div>';
+    c.msgs.forEach(function (x) {
+      m += '<div class="bub' + (x.from === 'clinica' ? ' me' : '') + '">' + esc(x.text) + '<time>' + hhmm(x.t) + '</time></div>';
+    });
+    var sg = sugOf(c), sh = '';
+    if (sg) {
+      sh = '<div class="sug" data-new><h4>' + ic('spark', 16) + ' O SIA sugere</h4><div class="txt">' + esc(sg.head) + '</div>';
+      if (sg.slots.length) sh += '<div class="acts">' + sg.slots.map(function (sl) { return '<button class="slotchip" data-a="bookslot" data-vet="' + sl.vet + '" data-date="' + sl.date + '" data-min="' + sl.min + '" data-svc="' + sg.svc + '" data-id="' + c.id + '">' + esc(slotText(sl)) + '</button>'; }).join('') + '</div>';
+      sh += '<div class="txt note">' + esc(svcBy(sg.svc).info) + '</div><div class="acts"><button class="btn sm" data-a="sugUse" data-id="' + c.id + '">Usar e revisar</button><button class="btn sm ghost" data-a="ctxStart" data-id="' + c.id + '" data-svc="' + sg.svc + '">' + ic('cal', 16) + ' Abrir agenda de ' + esc(p.name) + '</button><button class="link mute" data-a="sugOff" data-id="' + c.id + '">Dispensar</button><span class="note">a recepção decide</span></div></div>';
+    }
+    var dr = S.drafts[c.id] || '';
+    var chat = '<section class="pane chatpane"><div class="chead">' + petAv(p, 44) + '<div class="who"><b>' + esc(p.name) + '</b><span>tutor ' + esc(p.tutor.name) + ' · ' + esc(p.tutor.phone) + '</span></div>' +
+      (c.status === 'fila' ? '<button class="btn sm" data-a="atender" data-id="' + c.id + '">Atender</button>' : '') +
+      '<button class="btn sm ghost" data-a="call" data-id="' + p.id + '">' + ic('phone', 16) + ' Ligar</button><button class="btn sm soft" data-a="ctxStart" data-id="' + c.id + '" data-svc="">' + ic('cal', 16) + ' Agendar</button><button class="btn sm ghost fichabtn" data-a="ficha" data-id="' + p.id + '">' + ic('paw', 16) + ' Ficha</button></div>' +
+      '<div class="msgs" id="msgs">' + m + '</div>' + sh +
+      '<div class="comp"><textarea id="composer" data-in="draft" data-id="' + c.id + '" placeholder="Mensagem para ' + esc(first(p.tutor.name)) + ', tutor de ' + esc(p.name) + '">' + esc(dr) + '</textarea><div class="row"><button class="btn sm" data-a="send" data-id="' + c.id + '">' + ic('send', 16) + ' Enviar</button><button class="btn sm ghost" data-a="valores" data-new>' + ic('tag', 16) + ' Valores</button><span class="note">Ctrl+Enter envia</span></div></div></section>';
+    var fp = '<aside class="pane fichapane" data-new>' + fichaHtml(p) + '</aside>';
+    return '<div class="conv">' + left + chat + fp + '</div>';
+  }
+
+  /* ---------- Ficha do animal ---------- */
+  function fichaHtml(p) {
+    var h = '<div class="fh">' + petAv(p, 64) + '<div><h3>' + esc(p.name) + '</h3><span class="note">' + esc(p.breed) + '</span></div></div>';
+    h += '<div class="chips">' + spChip(p) + '<span class="chip">' + esc(p.age) + '</span><span class="chip">' + esc(p.kg) + '</span><span class="chip">' + esc(p.sex) + '</span></div>';
+    h += '<div class="fsec"><h4>Tutor</h4><div class="tut"><div class="r">' + tutAv(p.tutor.name, 36) + '<div><b>' + esc(p.tutor.name) + '</b><div class="note">' + esc(p.tutor.phone) + '</div></div></div><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" data-a="msgpet" data-id="' + p.id + '">' + ic('chat', 16) + ' Mensagem</button><button class="btn sm ghost" data-a="call" data-id="' + p.id + '">' + ic('phone', 16) + ' Ligar</button></div></div></div>';
+    h += '<div class="fsec"><h4>Vacinas</h4>' + p.vac.map(function (v) {
+      var s = vacStatus(v);
+      return '<div class="vrow"><div><b>' + esc(v.n) + '</b><small>última ' + fmtDMY(addDays(s.date, -365)) + ' · próxima ' + fmtDMY(s.date) + '</small></div><span class="chip ' + s.cls + '">' + s.txt + '</span></div>';
+    }).join('') + '</div>';
+    h += '<div class="fsec"><h4>Observações</h4><textarea class="obs" id="obs-' + p.id + '" data-in="obs" data-id="' + p.id + '" placeholder="Sem observações">' + esc(p.obs) + '</textarea></div>';
+    h += '<div class="fsec"><h4>Histórico de chamados</h4><div class="hist">' + (p.hist.length ? p.hist.slice().sort(function (a, b) { return b.d - a.d; }).map(function (x) {
+      return '<div class="h"><small>' + fmtDM(addDays(today0, x.d)) + '</small><div><b>' + esc(x.t) + '</b><small style="display:block">' + esc(x.ch) + ' · ' + esc(x.r) + '</small></div></div>';
+    }).join('') : '<span class="note">Nenhum chamado ainda.</span>') + '</div></div>';
+    h += '<div class="fsec"><button class="btn" data-a="ctxStart" data-pet="' + p.id + '" data-svc="">' + ic('cal', 16) + ' Agendar para ' + esc(p.name) + '</button></div>';
+    return h;
+  }
+
+  /* ---------- Agenda ---------- */
+  function ctxSvc() { return S.ctx ? svcBy(S.ctx.svc) : null; }
+  function viewAgenda() {
+    var cx = S.ctx, svc = ctxSvc(), vets = VETS, need = svc ? slotsOf(svc) : 1;
+    if (svc) vets = VETS.filter(function (v) { return svc.vets.indexOf(v.id) >= 0; });
+    if (S.vetF !== 'all') vets = vets.filter(function (v) { return v.id === S.vetF; });
+    var h = '<h1 class="page-h">Agenda</h1><p class="sub">Agendamentos do mês e horários livres por veterinário.</p>';
+    if (cx) {
+      var p = petBy(cx.pet);
+      h += '<div class="ctxbar" data-new>' + petAv(p, 40) + '<div style="flex:1;min-width:200px"><b>Marcando para ' + esc(p.name) + '</b><div class="note">tutor ' + esc(p.tutor.name) + ' · ' + esc(p.tutor.phone) + (cx.conv ? ' · conversa aberta' : '') + '</div></div>' +
+        '<label class="fld" style="min-width:210px">Serviço<select id="ctxsvc" data-ch="ctxsvc">' + svcOptions(p, cx.svc) + '</select></label><button class="btn sm ghost" data-a="ctxEnd">' + ic('x', 16) + ' Cancelar</button></div>';
+    }
+    h += '<div class="tools"><label class="fld">Veterinário<select id="vetf" data-ch="vetf"><option value="all">Todos</option>' + VETS.map(function (v) { return '<option value="' + v.id + '"' + (S.vetF === v.id ? ' selected' : '') + '>' + esc(v.name) + ' · ' + esc(v.spec) + '</option>'; }).join('') + '</select></label></div>';
+    h += '<div class="agwrap"><div class="cal" data-new><div class="calh"><button class="btn sm ghost" data-a="calnav" data-v="-1" aria-label="Mês anterior">' + ic('left', 16) + '</button><b>' + MONTHS[S.cal.m] + ' ' + S.cal.y + '</b><button class="btn sm ghost" data-a="calnav" data-v="1" aria-label="Próximo mês">' + ic('right', 16) + '</button></div><div class="cgrid">';
+    WD.forEach(function (w) { h += '<div class="dw">' + w + '</div>'; });
+    var first1 = new Date(S.cal.y, S.cal.m, 1), nd = new Date(S.cal.y, S.cal.m + 1, 0).getDate();
+    for (var i = 0; i < first1.getDay(); i++) h += '<div class="cd emp"></div>';
+    var useVets = vets;
+    for (var d = 1; d <= nd; d++) {
+      var dt = new Date(S.cal.y, S.cal.m, d), ds = iso(dt), cls, lab;
+      if (dt.getDay() === 0) { cls = 'x'; lab = 'fechado'; }
+      else if (ds < TODAY) { cls = 'x'; lab = '·'; }
+      else {
+        var n = 0; useVets.forEach(function (v) { n += freeTimes(v.id, ds, need).length; });
+        cls = n === 0 ? 'r' : n <= 6 ? 'y' : 'g'; lab = n === 0 ? 'lotado' : n + ' livres';
+      }
+      h += '<button class="cd ' + cls + (ds === S.sel ? ' sel' : '') + '" data-a="calsel" data-date="' + ds + '" aria-label="' + d + ' de ' + MONTHS[S.cal.m] + ', ' + lab + '"><b>' + d + '</b><small>' + lab + '</small></button>';
+    }
+    h += '</div><div class="legend"><span class="chip ok">muitos livres</span><span class="chip warn">poucos</span><span class="chip alert">lotado</span><button class="link" data-a="caltoday">Ir para hoje</button></div></div>';
+    h += daygrid(vets, need) + '</div>';
+    return h;
+  }
+  function svcOptions(p, sel) {
+    var cats = [], out = '';
+    SV.forEach(function (s) { if (cats.indexOf(s.cat) < 0) cats.push(s.cat); });
+    cats.forEach(function (c) {
+      out += '<optgroup label="' + c + '">' + SV.filter(function (s) { return s.cat === c && (!p || !s.sp || s.sp === p.sp); }).map(function (s) { return '<option value="' + s.id + '"' + (s.id === sel ? ' selected' : '') + '>' + esc(s.name) + ' · ' + money(s.price) + '</option>'; }).join('') + '</optgroup>';
+    });
+    return out;
+  }
+  function daygrid(vets, need) {
+    var ds = S.sel, d = parseISO(ds), h = '<div><h2 class="sec" style="margin-top:0">' + WDL[d.getDay()] + ', ' + fmtDM(d) + '</h2><div class="dgwrap" data-new>';
+    if (d.getDay() === 0) return h + '<div class="empty">A clínica fecha aos domingos.</div></div></div>';
+    h += '<div class="dg" style="grid-template-columns:52px repeat(' + vets.length + ',minmax(130px,1fr))"><div></div>' + vets.map(function (v) { return '<div class="dgh"><b>' + esc(v.short) + '</b>' + esc(v.spec) + '</div>'; }).join('');
+    SLOT_MIN.forEach(function (m) {
+      h += '<div class="dtm">' + hhmm(m) + '</div>';
+      vets.forEach(function (v) {
+        var hit = IDX[ds + '|' + v.id + '|' + m];
+        if (hit) {
+          var a = hit.a, p = petBy(a.pet), cl = p.sp === 'gato' ? 'cat' : 'dog';
+          h += hit.head ? '<button class="cellA ' + cl + '" data-a="appt" data-id="' + a.id + '"><b>' + esc(p.name) + '</b>' + esc(svcBy(a.svc).name) + '</button>' : '<div class="cellC ' + cl + '"></div>';
+        } else if (!works(v, ds, m)) h += '<div class="cellX"></div>';
+        else if (isPast(ds, m)) h += '<div class="cellP"></div>';
+        else if (!canBook(v.id, ds, m, need)) h += '<div class="cellX"></div>';
+        else h += '<button class="cellF" data-a="slot" data-vet="' + v.id + '" data-date="' + ds + '" data-min="' + m + '">livre</button>';
+      });
+    });
+    return h + '</div></div></div>';
+  }
+
+  /* ---------- Catálogo ---------- */
+  function catText(s) { return s.name + ': ' + money(s.price) + ' (' + dur(s.dur) + '). ' + s.info; }
+  function viewCatalogo() {
+    var cats = ['todos']; SV.forEach(function (s) { if (cats.indexOf(s.cat) < 0) cats.push(s.cat); });
+    var h = '<h1 class="page-h">Catálogo</h1><p class="sub">Serviços e valores da clínica, com o que o tutor precisa saber. Valores de exemplo: edite à vontade.</p>';
+    h += '<div class="tools" data-new><input type="search" id="catq" data-in="catq" placeholder="Buscar serviço" value="' + esc(S.catQ) + '" aria-label="Buscar serviço">' + cats.map(function (c) { return '<button class="btn sm ' + (S.catC === c ? '' : 'ghost') + '" data-a="catc" data-v="' + c + '">' + (c === 'todos' ? 'Todos' : c) + '</button>'; }).join('') + '</div>';
+    var cv = convBy(S.convId), pt = cv && petBy(cv.pet);
+    cats.slice(1).forEach(function (c) {
+      if (S.catC !== 'todos' && S.catC !== c) return;
+      var rows = SV.filter(function (s) { return s.cat === c && (!S.catQ || norm(s.name).indexOf(norm(S.catQ)) >= 0); });
+      if (!rows.length) return;
+      h += '<div class="cat-group"><h3>' + c + '</h3>' + rows.map(function (s) {
+        return '<div class="srow"><div><b>' + esc(s.name) + '</b><small>' + esc(s.info) + '</small></div><span class="chip">' + dur(s.dur) + '</span><input class="priceinp" id="price-' + s.id + '" data-in="price" data-id="' + s.id + '" inputmode="numeric" value="' + s.price + '" aria-label="Preço de ' + esc(s.name) + ' em reais">' +
+          '<span style="display:flex;gap:6px"><button class="btn sm" data-a="catsend" data-id="' + s.id + '">' + (pt && S.role === 'rec' ? 'Enviar a ' + esc(first(pt.tutor.name)) : 'Copiar texto') + '</button></span></div>';
+      }).join('') + '</div>';
+    });
+    return h;
+  }
+
+  /* ---------- Animais ---------- */
+  function viewAnimais() {
+    var list = PETS.filter(function (p) { var q = norm(S.petQ); return !q || norm(p.name + ' ' + p.tutor.name + ' ' + p.breed).indexOf(q) >= 0; });
+    return '<h1 class="page-h">Animais</h1><p class="sub">Cada paciente é um animal, com o tutor ligado a ele para mensagem e ligação.</p><div class="tools" data-new><input type="search" id="petq" data-in="petq" placeholder="Buscar animal, tutor ou raça" value="' + esc(S.petQ) + '" aria-label="Buscar animal"></div><div class="pgrid">' +
+      list.map(function (p) { return '<button class="pcard" data-a="ficha" data-id="' + p.id + '">' + petAv(p, 56) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.breed) + ' · ' + esc(p.age) + '</small><small>tutor ' + esc(p.tutor.name) + '</small></div></button>'; }).join('') + '</div>';
+  }
+  function viewVoce() {
+    var sent = 0; CONVS.forEach(function (c) { c.msgs.forEach(function (m) { if (m.mine) sent++; }); });
+    var made = APPTS.filter(function (a) { return a.made; }).length;
+    return '<h1 class="page-h">Você</h1><p class="sub">Júlia · recepção · Clínica Vet Modelo</p><div class="kpis"><div class="kpi"><small>Mensagens enviadas nesta sessão</small><div class="v">' + sent + '</div></div><div class="kpi"><small>Agendamentos feitos nesta sessão</small><div class="v">' + made + '</div></div></div><div style="margin-top:16px"><button class="btn ghost" data-a="role" data-v="ges">Trocar para Gestão (Marina)</button></div>';
+  }
+
+  /* ---------- Gestão ---------- */
+  var BASE = { n: { consulta: 236, vacina: 149, exame: 87, cirurgia: 37, banho: 111 }, tk: { consulta: 280, vacina: 115, exame: 380, cirurgia: 1581, banho: 90 } };
+  var SCALE = [1, 0.97, 0.93, 0.95, 0.91, 0.86], FAL = [12, 13, 13, 14, 12, 13], RESP = [14, 42, 42, 41, 42, 42], CONVN = [1400, 1330, 1350, 1300, 1280, 1210], RET = [38, 36, 35, 34, 35, 33], WK = [0.22, 0.26, 0.24, 0.28];
+  function monthData(i) {
+    var n = {}, tot = 0, rev = 0, k;
+    for (k in BASE.n) { n[k] = Math.round(BASE.n[k] * SCALE[i]); tot += n[k]; rev += n[k] * BASE.tk[k]; }
+    return { n: n, tot: tot, rev: rev, tk: rev / tot, fal: FAL[i], resp: RESP[i], conv: CONVN[i], ret: RET[i] };
+  }
+  var delta = function (c, p, inv) { if (!p) return ''; var d = Math.round((c - p) / p * 100), good = inv ? d <= 0 : d >= 0; return '<span class="chip ' + (d === 0 ? '' : good ? 'ok' : 'alert') + '">' + (d > 0 ? '+' : '') + d + '% vs mês anterior</span>'; };
+  function viewPainel() {
+    var i = S.mon, cur = monthData(i), prev = i < 5 ? monthData(i + 1) : null, md = new Date(today0.getFullYear(), today0.getMonth() - i, 1);
+    var sia = APPTS.filter(function (a) { return a.made && a.via === 'conversa'; }), siaV = sia.reduce(function (t, a) { return t + svcBy(a.svc).price; }, 0);
+    var h = '<div class="hello">' + greet() + ', Marina · gestão</div><h1 class="page-h">Painel do mês</h1><div class="tools" style="margin-top:10px"><button class="btn sm ghost" data-a="monnav" data-v="1" ' + (i >= 5 ? 'disabled' : '') + ' aria-label="Mês anterior">' + ic('left', 16) + '</button><b style="font-family:var(--head);font-size:20px;text-transform:capitalize">' + MONTHS[md.getMonth()] + ' ' + md.getFullYear() + '</b><button class="btn sm ghost" data-a="monnav" data-v="-1" ' + (i <= 0 ? 'disabled' : '') + ' aria-label="Próximo mês">' + ic('right', 16) + '</button><span class="note">' + (i === 0 ? 'Mês atual · dados fictícios do desafio' : 'Dados fictícios') + '</span></div>';
+    h += '<div class="kpis" data-new><div class="kpi"><small>Atendimentos</small><div class="v">' + cur.tot.toLocaleString('pt-BR') + '</div>' + delta(cur.tot, prev && prev.tot) + '</div>' +
+      '<div class="kpi"><small>Valores que entraram</small><div class="v">' + money(cur.rev) + '</div>' + delta(cur.rev, prev && prev.rev) + '</div>' +
+      '<div class="kpi"><small>Ticket médio</small><div class="v">' + money(cur.tk) + '</div>' + delta(cur.tk, prev && prev.tk) + '</div>' +
+      '<div class="kpi"><small>Faltas</small><div class="v">' + cur.fal + '%</div><span class="note">≈ ' + Math.round(cur.tot * cur.fal / 100) + ' atendimentos perdidos</span></div>' +
+      '<div class="kpi"><small>1ª resposta no WhatsApp</small><div class="v">' + cur.resp + ' min</div><span class="note">meta: 10 min</span></div>' +
+      '<div class="kpi"><small>Retorno da vacina no prazo</small><div class="v">' + cur.ret + '%</div><span class="note">' + cur.conv.toLocaleString('pt-BR') + ' conversas no mês</span></div></div>';
+    var meta = 200000, pc = Math.min(100, Math.round(cur.rev / meta * 100));
+    h += '<div class="row2"><div class="card" data-new><h3>Faturamento por semana</h3><div class="bars">' + WK.map(function (f, k) { var v = cur.rev * f; return '<div class="b"><span>' + money(Math.round(v / 1000) * 1000).replace('.000', ' mil') + '</span><i style="height:' + Math.round(f / 0.28 * 100) + 'px"></i>sem ' + (k + 1) + '</div>'; }).join('') + '</div></div>';
+    h += '<div class="card" data-new><h3>Meta do mês</h3><p class="note" style="margin-top:4px">' + money(cur.rev) + ' de ' + money(meta) + '</p><div class="meter2"><i style="width:' + pc + '%"></i></div><p><b>' + pc + '%</b> da meta</p>' +
+      (i === 0 ? '<div style="margin-top:12px" class="info"><h4>Agendados pelas conversas (SIA)</h4><b>' + sia.length + ' nesta sessão · ' + money(siaV) + '</b><span class="note">Cada agendamento feito a partir de uma conversa soma aqui.</span></div>' : '') + '</div></div>';
+    var types = [['consulta', 'Consultas'], ['vacina', 'Vacinas'], ['exame', 'Exames'], ['cirurgia', 'Cirurgias'], ['banho', 'Banho e tosa']], mx = Math.max.apply(null, types.map(function (t) { return cur.n[t[0]]; }));
+    h += '<div class="row2"><div class="card" data-new><h3 style="margin-bottom:10px">Atendimentos por tipo</h3><div class="hb">' + types.map(function (t) { return '<div class="r"><span>' + t[1] + '</span><div class="tr"><i style="width:' + Math.round(cur.n[t[0]] / mx * 100) + '%"></i></div><span><b>' + cur.n[t[0]] + '</b> · ' + money(cur.n[t[0]] * BASE.tk[t[0]]).replace(/\.\d{3}$/, function (m) { return m; }) + '</span></div>'; }).join('') + '</div></div>';
+    var sh = [['marina', 0.3, 0.27], ['rafael', 0.12, 0.33], ['camila', 0.22, 0.17], ['bruno', 0.18, 0.18], ['tosa', 0.18, 0.05]];
+    h += '<div class="card" data-new><h3 style="margin-bottom:6px">Por profissional</h3><div class="tablewrap"><table class="t"><thead><tr><th>Profissional</th><th>Atend.</th><th>Receita</th><th>Ticket</th></tr></thead><tbody>' + sh.map(function (s) { var n = Math.round(cur.tot * s[1]), r = cur.rev * s[2]; return '<tr><td>' + esc(vetBy(s[0]).short) + '</td><td>' + n + '</td><td>' + money(r) + '</td><td>' + money(r / n) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>';
+    h += '<div class="row2"><div class="card" data-new><h3>Onde há dinheiro parado</h3><ul class="chk"><li>' + ic('check', 18) + '<span><b>' + money(Math.round(cur.tot * cur.fal / 100 * cur.tk)) + '</b> em faltas no mês (' + cur.fal + '% dos atendimentos).</span></li><li>' + ic('check', 18) + '<span><b>2.650 tutores</b> sem voltar em 12 meses: 3.800 na base, 1.150 atendidos.</span></li><li>' + ic('check', 18) + '<span>Só <b>4 em 10</b> pedidos de orçamento viram agendamento.</span></li></ul></div></div>';
+    return h;
+  }
+  var MODS = [
+    { id: 'placar', t: 'Placar da clínica', d: 'Os números que dizem se a clínica está no caminho da meta, sem ninguém montar planilha.', b: ['Faturamento do mês contra a meta, com o ritmo esperado pra hoje', 'Tempo de resposta e NPS da recepção, semana a semana', 'Quanto cada canal (Instagram, indicação, Google) trouxe de cliente'] },
+    { id: 'funil', t: 'Funil de agendamento', d: 'Cada conversa vira um card: do primeiro oi ao pet atendido, e você vê onde as vendas se perdem.', b: ['Etapas do primeiro contato até o retorno', 'Motivo de perda registrado em um toque', 'Lembrete automático pra quem parou no meio'] },
+    { id: 'retornos', t: 'Retornos e vacinas', sug: true, d: 'O sistema lembra o tutor sozinho na hora certa: vacina, vermífugo, retorno de cirurgia e check-up.', b: ['Lista do dia com quem precisa voltar', 'Mensagem pronta e aprovada pelo WhatsApp oficial', 'Quem responde cai direto na conversa da recepção'], seen: 'Nos últimos 14 dias, 9 tutores perguntaram pelo WhatsApp quando era a próxima vacina do pet.' },
+    { id: 'clubinho', t: 'Clubinho', d: 'O clube da clínica: um plano mensal pro tutor, com carteirinha digital e benefício, que deixa a receita previsível.', b: ['Planos montados com a clínica, com cobrança recorrente', 'Carteirinha com QR no celular do tutor', 'Quem deveria ser membro aparece sozinho pra recepção oferecer'] },
+    { id: 'integ', t: 'Integração com o sistema da clínica', d: 'O SIA lê o sistema que a clínica já usa (SimplesVet e outros): pet, último atendimento e agenda aparecem na ficha.', b: [] }
+  ];
+  function viewModulos() {
+    if (S.mod) {
+      var m = MODS.filter(function (x) { return x.id === S.mod; })[0];
+      return '<button class="link" data-a="modback">' + ic('left', 16) + ' Mais módulos</button><h1 class="page-h" style="margin-top:6px">' + esc(m.t) + '</h1><p class="sub">' + (m.sug ? 'O SIA sugere este módulo pelo que viu no uso' : 'Módulo ainda não contratado') + '</p><div class="row2">' +
+        (m.seen ? '<div class="say"><b class="note">O QUE O SIA VIU</b> <span class="chip warn">exemplo</span><p style="font-size:18px;margin-top:8px">' + esc(m.seen) + '</p></div>' : '') +
+        '<div class="card"><b class="note">O QUE ELE RESOLVE</b><p style="margin:8px 0">' + esc(m.d) + '</p>' + (m.b.length ? '<ul class="chk">' + m.b.map(function (x) { return '<li>' + ic('check', 18) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') + '<button class="btn" data-a="talk">' + ic('chat', 18) + ' Quero conversar</button><p class="note" style="margin-top:8px">Abre o WhatsApp de quem cuida da sua conta, com a mensagem pronta.</p></div></div>';
+    }
+    return '<h1 class="page-h">Mais módulos</h1><p class="sub">O que o SIA ainda pode fazer pela clínica</p><div class="mods">' + MODS.map(function (m) {
+      return '<button class="mod' + (m.sug ? ' sug2' : '') + '" data-a="mod" data-id="' + m.id + '"><span class="chip ' + (m.sug ? 'acc' : '') + '">' + (m.sug ? ic('spark', 14) + ' O SIA sugere' : ic('lock', 14) + ' Não contratado') + '</span><h3>' + esc(m.t) + '</h3><p>' + esc(m.d) + '</p></button>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- Modais ---------- */
+  function modalHtml() {
+    var M = S.modal; if (!M) return '';
+    var body = '', title = '';
+    if (M.type === 'ficha') { var p = petBy(M.id); title = 'Ficha de ' + p.name; body = '<div style="padding:0 0 8px">' + fichaHtml(p) + '</div>'; }
+    else if (M.type === 'appt') {
+      var a = APPTS.filter(function (x) { return x.id === M.id; })[0]; if (!a) return '';
+      var pp = petBy(a.pet), s = svcBy(a.svc), v = vetBy(a.vet);
+      title = pp.name + ' · ' + s.name;
+      body = '<div class="mdb"><div style="display:flex;gap:12px;align-items:center">' + petAv(pp, 56) + '<div><b>' + esc(pp.name) + '</b> ' + spChip(pp) + '<div class="note">tutor ' + esc(pp.tutor.name) + ' · ' + esc(pp.tutor.phone) + '</div></div></div><div class="info"><h4>Horário</h4><b>' + fmtLong(parseISO(a.date)) + ', ' + hhmm(a.min) + ' · ' + dur(s.dur) + '</b><span>' + esc(v.name) + ' · ' + esc(v.spec) + '</span><span>' + money(s.price) + ' · ' + statusLabel[a.status] + '</span></div><div class="info"><h4>O que o tutor precisa saber</h4><span>' + esc(s.info) + '</span></div></div><div class="mdf"><button class="btn ghost" data-a="ficha" data-id="' + pp.id + '">Ver ficha</button>' + (a.status === 'agendado' ? '<button class="btn ghost" data-a="cancelAppt" data-id="' + a.id + '">Cancelar agendamento</button>' : '') + '<button class="btn soft" data-a="msgpet" data-id="' + pp.id + '">Mensagem ao tutor</button></div>';
+    } else if (M.type === 'valores') {
+      title = 'Valores do catálogo';
+      body = '<div class="mdb"><p class="note">Escolha um serviço para colocar o texto na mensagem.</p>' + SV.map(function (s) { return '<button class="srow" style="grid-template-columns:minmax(0,1fr) auto;text-align:left" data-a="valpick" data-id="' + s.id + '"><div><b>' + esc(s.name) + '</b><small>' + dur(s.dur) + '</small></div><b>' + money(s.price) + '</b></button>'; }).join('') + '</div>';
+    } else if (M.type === 'book') body = bookHtml(), title = 'Agendar';
+    return '<div class="ov" data-a="ovclick"><div class="md" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="mdh"><h3>' + esc(title) + '</h3><button class="x" data-a="close" aria-label="Fechar">' + ic('x', 18) + '</button></div>' + body + '</div></div>';
+  }
+  function bkMsg() {
+    var b = S.bk, p = petBy(b.pet), s = svcBy(b.svc), v = vetBy(b.vet);
+    if (!p || !s || !v || b.min == null) return '';
+    return 'Oi, ' + first(p.tutor.name) + '! Agendei ' + p.name + ' para ' + s.name.toLowerCase() + ' na ' + WDL[parseISO(b.date).getDay()] + ', ' + fmtDM(parseISO(b.date)) + ', às ' + hhmm(b.min) + ', com ' + v.name + '. Valor: ' + money(s.price) + '. ' + s.info + ' Clínica Vet Modelo, Rua das Palmeiras, 120, Indaiatuba. Qualquer mudança é só avisar por aqui.';
+  }
+  function bookHtml() {
+    var b = S.bk, p = petBy(b.pet), s = svcBy(b.svc), need = slotsOf(s), vets = VETS.filter(function (v) { return s.vets.indexOf(v.id) >= 0; });
+    if (vets.map(function (v) { return v.id; }).indexOf(b.vet) < 0) { b.vet = vets[0].id; b.min = null; }
+    if (b.min != null && !canBook(b.vet, b.date, b.min, need)) b.min = null;
+    var ft = freeTimes(b.vet, b.date, need);
+    if (!b.msgEdited) b.msg = bkMsg();
+    var h = '<div class="mdb"><div class="g2"><label class="fld">Animal<select id="bkpet" data-ch="bkpet"><option value="">Escolha o animal</option>' + PETS.map(function (x) { return '<option value="' + x.id + '"' + (x.id === b.pet ? ' selected' : '') + '>' + esc(x.name) + ' · tutor ' + esc(x.tutor.name) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="fld">Serviço<select id="bksvc" data-ch="bksvc">' + svcOptions(p, b.svc) + '</select></label></div>';
+    h += '<div class="fld">Veterinário<div class="vets">' + vets.map(function (v) { var n = freeTimes(v.id, b.date, need).length; return '<button class="vcard" data-a="bkvet" data-id="' + v.id + '" aria-pressed="' + (v.id === b.vet) + '"><b>' + esc(v.name) + '</b><small>' + esc(v.spec) + '</small><small>' + (n ? n + ' horários livres' : 'sem horário neste dia') + '</small></button>'; }).join('') + '</div></div>';
+    h += '<div class="g2"><label class="fld">Data<input type="date" id="bkdate" data-ch="bkdate" min="' + TODAY + '" value="' + b.date + '"></label></div>';
+    h += '<div class="fld">Horário em ' + fmtLong(parseISO(b.date)) + (ft.length ? '' : ' (nenhum livre, troque a data ou o veterinário)') + '<div class="times">' + ft.map(function (m) { return '<button class="tbtn" data-a="bktime" data-v="' + m + '" aria-pressed="' + (m === b.min) + '">' + hhmm(m) + '</button>'; }).join('') + '</div></div>';
+    h += '<div class="info"><h4>O que o tutor precisa saber</h4><span><b>' + esc(s.name) + '</b> · ' + dur(s.dur) + ' · ' + money(s.price) + '</span><span>' + esc(s.info) + '</span></div>';
+    if (b.conv) h += '<label class="fld"><span style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="bksend" data-ch="bksend" ' + (b.send ? 'checked' : '') + ' style="width:auto"> Enviar a confirmação ao tutor na conversa</span></label><label class="fld">Mensagem<textarea id="bkmsg" data-in="bkmsg" rows="5">' + esc(b.msg) + '</textarea></label>';
+    h += '</div><div class="mdf"><button class="btn ghost" data-a="close">Cancelar</button><button class="btn" data-a="bkok" ' + (b.pet && b.min != null ? '' : 'disabled') + '>' + ic('check', 18) + ' Confirmar agendamento</button></div>';
+    return h;
+  }
+
+  /* ---------- render ---------- */
+  var NAVS = {
+    rec: [['hoje', 'hoje', 'Hoje'], ['conversas', 'chat', 'Conversas'], ['agenda', 'cal', 'Agenda', 1], ['catalogo', 'tag', 'Catálogo', 1], ['animais', 'paw', 'Animais', 1], ['voce', 'user', 'Você']],
+    ges: [['painel', 'chart', 'Painel do mês', 1], ['agenda', 'cal', 'Agenda', 1], ['catalogo', 'tag', 'Catálogo', 1], ['modulos', 'grid', 'Mais módulos']]
+  };
+  function render() {
+    var ae = document.activeElement, fid = ae && ae.id, ss = null; try { ss = ae && ae.selectionStart; } catch (e) { ss = null; }
+    var sy = window.scrollY;
+    var msgsEl = document.getElementById('msgs'), msTop = msgsEl ? msgsEl.scrollTop : null, msKeep = msgsEl && (msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 40);
+    document.documentElement.className = S.hl ? 'hl' : '';
+    var rec = S.role === 'rec';
+    document.getElementById('proto').innerHTML = '<div class="proto"><b>Protótipo SIA · Clínica Vet Modelo</b><span>dados fictícios · hoje, ' + fmtLong(today0) + ' ' + hhmm(nowMin()) + '</span><div class="pseg" role="group" aria-label="Papel"><button data-a="role" data-v="rec" aria-pressed="' + rec + '">Recepção</button><button data-a="role" data-v="ges" aria-pressed="' + !rec + '">Gestão</button></div><button class="pbtn" data-a="arrive">Chegar cliente</button><label class="pchk"><input type="checkbox" id="hl" data-ch="hl" ' + (S.hl ? 'checked' : '') + '> Destacar o que mudou</label><button class="pbtn sp" data-a="reset">Reiniciar</button></div>';
+    var nav = '<div class="brand"><div class="logo">' + ic('paw', 22) + '</div><div><b>Vet Modelo</b><span>' + (rec ? 'Recepção' : 'Gestão') + ' · Vet Modelo</span></div></div>';
+    NAVS[S.role].forEach(function (n) {
+      var badge = n[0] === 'conversas' ? '<span class="badge">' + CONVS.filter(function (c) { return c.waitSince != null; }).length + '</span>' : '';
+      nav += '<button class="item" data-a="nav" data-v="' + n[0] + '"' + (S.view === n[0] ? ' aria-current="page"' : '') + (n[3] ? ' data-new' : '') + '>' + ic(n[1]) + '<span class="lbl">' + n[2] + '</span>' + badge + '</button>';
+    });
+    nav += '<div class="navfoot">SIA · Sistema Inteligente Adaptado ao Usuário</div>';
+    document.getElementById('nav').innerHTML = nav;
+    var v = S.view, h = '';
+    if (v === 'hoje') h = viewHoje(); else if (v === 'conversas') h = viewConversas(); else if (v === 'agenda') h = viewAgenda();
+    else if (v === 'catalogo') h = viewCatalogo(); else if (v === 'animais') h = viewAnimais(); else if (v === 'voce') h = viewVoce();
+    else if (v === 'painel') h = viewPainel(); else if (v === 'modulos') h = viewModulos();
+    document.getElementById('app').innerHTML = h;
+    document.getElementById('ovroot').innerHTML = modalHtml();
+    window.scrollTo(0, sy);
+    var m2 = document.getElementById('msgs'); if (m2) { if (msTop == null || msKeep || S.scrollEnd) m2.scrollTop = m2.scrollHeight; else m2.scrollTop = msTop; S.scrollEnd = false; }
+    if (fid) { var el = document.getElementById(fid); if (el) { el.focus(); if (ss != null && el.setSelectionRange && el.type !== 'date' && el.type !== 'checkbox') { try { el.setSelectionRange(ss, ss); } catch (e2) {} } } }
+  }
+  var tt;
+  function toast(t) { var e = document.getElementById('toast'); e.textContent = t; e.className = 'on'; clearTimeout(tt); tt = setTimeout(function () { e.className = ''; }, 3200); }
+
+  /* ---------- ações ---------- */
+  function say(c, text) { var id = ++SEQ; c.msgs.push({ id: id, from: 'clinica', text: text, t: nowMin(), mine: true }); c.waitSince = null; }
+  function assign(c) { if (c.status === 'fila') { c.status = 'minha'; c.assumed = nowMin(); } }
+  function openConv(id) { S.view = 'conversas'; S.convId = id; S.modal = null; S.scrollEnd = true; }
+  function startCtx(petId, convId, svcId) {
+    var p = petBy(petId), sid = svcId || (p.sp === 'gato' ? 'consgato' : 'consulta');
+    S.ctx = { pet: petId, conv: convId || null, svc: sid }; S.view = 'agenda'; S.modal = null; S.vetF = 'all';
+    var ns = nextSlots(sid, 1)[0]; if (ns) { S.sel = ns.date; var d = parseISO(ns.date); S.cal = { y: d.getFullYear(), m: d.getMonth() }; }
+  }
+  function openBook(o) {
+    var s = svcBy(o.svc || 'consulta');
+    S.bk = { pet: o.pet || '', svc: s.id, vet: o.vet || s.vets[0], date: o.date || TODAY, min: o.min == null ? null : o.min, conv: o.conv || null, send: !!o.conv, msg: '', msgEdited: false };
+    S.modal = { type: 'book' };
+  }
+  function act(a, d, e, el) {
+    switch (a) {
+      case 'role': S.role = d.v; S.view = d.v === 'rec' ? 'hoje' : 'painel'; S.modal = null; S.ctx = null; break;
+      case 'nav': S.view = d.v; S.modal = null; if (d.v !== 'agenda') S.ctx = null; if (d.v === 'conversas') S.scrollEnd = true; if (d.v === 'modulos') S.mod = null; break;
+      case 'arrive': {
+        var pool = [['bolinha', 'Oi! Quanto custa uma tosa higiênica pro Bolinha?'], ['mingau', 'Boa tarde, quero agendar uma vacina pro Mingau.'], ['zeca', 'Preciso marcar o retorno do Zeca.'], ['nina', 'A Nina está sem comer desde ontem, podem atender hoje?'], ['simba', 'Qual o valor da consulta felina?'], ['maya', 'Quando vence a vacina da Maya?']];
+        var free = pool.filter(function (x) { return !CONVS.some(function (c) { return c.pet === x[0] && c.waitSince != null; }); });
+        if (!free.length) { toast('Todos os clientes de exemplo já estão na fila.'); return; }
+        var pk = free[0]; CONVS = CONVS.filter(function (c) { return c.pet !== pk[0]; });
+        CONVS.push({ id: 'n' + (++SEQ), pet: pk[0], status: 'fila', ch: 'WhatsApp', t0: nowMin(), waitSince: nowMin(), assumed: null, msgs: [{ id: ++SEQ, from: 'tutor', text: pk[1], t: nowMin() }] });
+        toast('Novo cliente na fila: tutor de ' + petBy(pk[0]).name); break;
+      }
+      case 'reset': init(); toast('Protótipo reiniciado.'); break;
+      case 'atender': { var c = convBy(d.id); assign(c); openConv(c.id); toast('Chamado assumido: ' + petBy(c.pet).name + ' · tutor ' + first(petBy(c.pet).tutor.name)); break; }
+      case 'openconv': openConv(d.id); break;
+      case 'send': { var cc = convBy(d.id), tx = (S.drafts[cc.id] || '').trim(); if (!tx) { toast('Escreva uma mensagem antes de enviar.'); return; } assign(cc); say(cc, tx); S.drafts[cc.id] = ''; S.scrollEnd = true; break; }
+      case 'sugUse': { var c2 = convBy(d.id), sg = sugOf(c2); if (sg) { S.drafts[c2.id] = sg.text; S.focusComp = true; } break; }
+      case 'sugOff': { var c3 = convBy(d.id), l = c3.msgs[c3.msgs.length - 1]; S.sugOff[l.id] = true; break; }
+      case 'ctxStart': { var cx = d.id ? convBy(d.id) : null; startCtx(cx ? cx.pet : d.pet, cx && cx.id, d.svc); break; }
+      case 'ctxEnd': S.ctx = null; break;
+      case 'bookslot': { var c4 = convBy(d.id); openBook({ pet: c4.pet, svc: d.svc, vet: d.vet, date: d.date, min: +d.min, conv: c4.id }); break; }
+      case 'slot': openBook({ pet: S.ctx ? S.ctx.pet : '', svc: S.ctx ? S.ctx.svc : 'consulta', vet: d.vet, date: d.date, min: +d.min, conv: S.ctx ? S.ctx.conv : null }); break;
+      case 'calnav': { var nm = S.cal.m + (+d.v), y = S.cal.y; if (nm < 0) { nm = 11; y--; } if (nm > 11) { nm = 0; y++; } S.cal = { y: y, m: nm }; break; }
+      case 'calsel': S.sel = d.date; break;
+      case 'caltoday': S.sel = TODAY; S.cal = { y: today0.getFullYear(), m: today0.getMonth() }; break;
+      case 'appt': S.modal = { type: 'appt', id: +d.id }; break;
+      case 'status': { var ap = APPTS.filter(function (x) { return x.id === +d.id; })[0]; ap.status = d.v; toast(petBy(ap.pet).name + ': ' + statusLabel[d.v].toLowerCase()); break; }
+      case 'cancelAppt': { APPTS = APPTS.filter(function (x) { return x.id !== +d.id; }); reindex(); S.modal = null; toast('Agendamento cancelado.'); break; }
+      case 'ficha': S.modal = { type: 'ficha', id: d.id }; break;
+      case 'msgpet': {
+        var ex = CONVS.filter(function (x) { return x.pet === d.id; })[0];
+        if (!ex) { ex = { id: 'n' + (++SEQ), pet: d.id, status: 'minha', ch: 'WhatsApp', t0: nowMin(), waitSince: null, assumed: nowMin(), msgs: [] }; CONVS.push(ex); }
+        openConv(ex.id); break;
+      }
+      case 'call': toast('Ligando para ' + petBy(d.id).tutor.name + ', ' + petBy(d.id).tutor.phone + ' (simulado)'); return;
+      case 'valores': S.modal = { type: 'valores' }; break;
+      case 'valpick': { var cv = convBy(S.convId); if (cv) { S.drafts[cv.id] = ((S.drafts[cv.id] || '') + (S.drafts[cv.id] ? '\n' : '') + catText(svcBy(d.id))); S.focusComp = true; } S.modal = null; break; }
+      case 'catc': S.catC = d.v; break;
+      case 'catsend': {
+        var sv = svcBy(d.id), cv2 = convBy(S.convId);
+        if (cv2 && S.role === 'rec') { var p9 = petBy(cv2.pet); S.drafts[cv2.id] = ((S.drafts[cv2.id] || '') + (S.drafts[cv2.id] ? '\n' : '') + 'Oi, ' + first(p9.tutor.name) + '! ' + catText(sv)); S.view = 'conversas'; S.focusComp = true; toast('Texto colocado na conversa de ' + p9.name + '.'); }
+        else { try { navigator.clipboard.writeText(catText(sv)).then(function () { toast('Texto copiado.'); }, function () { toast(catText(sv)); }); } catch (er) { toast(catText(sv)); } return; }
+        break;
+      }
+      case 'mod': S.mod = d.id; break;
+      case 'modback': S.mod = null; break;
+      case 'talk': toast('Simulado: abriria o WhatsApp de quem cuida da conta.'); return;
+      case 'monnav': S.mon = Math.max(0, Math.min(5, S.mon + (+d.v))); break;
+      case 'close': S.modal = null; break;
+      case 'ovclick': if (e.target !== el) return; S.modal = null; break;
+      case 'bkvet': S.bk.vet = d.id; S.bk.min = null; break;
+      case 'bktime': S.bk.min = +d.v; break;
+      case 'bkok': {
+        var b = S.bk, s2 = svcBy(b.svc), p2 = petBy(b.pet);
+        if (!p2 || b.min == null || !canBook(b.vet, b.date, b.min, slotsOf(s2))) { toast('Esse horário não está mais livre.'); return; }
+        APPTS.push({ id: ++SEQ, date: b.date, min: b.min, vet: b.vet, pet: b.pet, svc: b.svc, status: 'agendado', via: b.conv ? 'conversa' : 'recepcao', made: true });
+        reindex();
+        p2.hist.push({ d: 0, ch: b.conv ? 'WhatsApp' : 'Balcão', t: 'Agendamento: ' + s2.name, r: fmtLong(parseISO(b.date)) + ' ' + hhmm(b.min) + ' com ' + vetBy(b.vet).short });
+        var cvv = b.conv && convBy(b.conv);
+        if (cvv && b.send) { assign(cvv); say(cvv, b.msg || bkMsg()); }
+        S.modal = null; S.sel = b.date; toast('Agendado: ' + p2.name + ', ' + fmtLong(parseISO(b.date)) + ' às ' + hhmm(b.min) + ' com ' + vetBy(b.vet).short);
+        if (cvv) { S.ctx = null; openConv(cvv.id); } break;
+      }
+      default: return;
+    }
+    render();
+    if (S.focusComp) { S.focusComp = false; var cp = document.getElementById('composer'); if (cp) { cp.focus(); cp.setSelectionRange(cp.value.length, cp.value.length); } }
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-a]'); if (!el) return;
+    act(el.getAttribute('data-a'), el.dataset, e, el);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && S.modal) { S.modal = null; render(); return; }
+    var t = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && t.getAttribute && t.getAttribute('role') === 'button' && t.tagName === 'DIV') { e.preventDefault(); t.click(); return; }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && t.id === 'composer') { e.preventDefault(); act('send', { id: t.getAttribute('data-id') }, e, t); }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-in'); if (!k) return;
+    if (k === 'draft') S.drafts[t.getAttribute('data-id')] = t.value;
+    else if (k === 'obs') petBy(t.getAttribute('data-id')).obs = t.value;
+    else if (k === 'bkmsg') { S.bk.msg = t.value; S.bk.msgEdited = true; }
+    else if (k === 'price') { var n = parseInt(t.value.replace(/\D/g, ''), 10); if (!isNaN(n)) svcBy(t.getAttribute('data-id')).price = n; }
+    else if (k === 'catq') { S.catQ = t.value; render(); }
+    else if (k === 'petq') { S.petQ = t.value; render(); }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-ch'); if (!k) return;
+    if (k === 'hl') S.hl = t.checked;
+    else if (k === 'vetf') S.vetF = t.value;
+    else if (k === 'ctxsvc') S.ctx.svc = t.value;
+    else if (k === 'bkpet') { S.bk.pet = t.value; var pp = petBy(t.value), sv = svcBy(S.bk.svc); if (pp && sv.sp && sv.sp !== pp.sp) S.bk.svc = pp.sp === 'gato' ? 'consgato' : 'consulta'; S.bk.msgEdited = false; }
+    else if (k === 'bksvc') { S.bk.svc = t.value; S.bk.min = null; S.bk.msgEdited = false; }
+    else if (k === 'bkdate') { if (t.value && t.value >= TODAY) { S.bk.date = t.value; S.bk.min = null; S.bk.msgEdited = false; } }
+    else if (k === 'bksend') S.bk.send = t.checked;
+    render();
+  });
+  setInterval(function () { if (!S.modal && (S.view === 'hoje') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }, 30000);
+  init(); render();
+})();
+</script>
+</body>
+</html>
